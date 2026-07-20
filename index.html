@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Sinais — BTC / ETH / SOL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14181C;
+    --panel:#1B2126;
+    --panel-2:#20272D;
+    --stroke:#2E3944;
+    --text:#EDEDE6;
+    --muted:#8A939B;
+    --amber:#E8A33D;
+    --green:#4FAE7A;
+    --red:#D9634E;
+    --slate:#5C6B77;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px;}
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:14px;
+    border-bottom:1px solid var(--stroke);
+    padding-bottom:18px;
+    margin-bottom:24px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin:0 0 6px;
+  }
+  h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-0.01em;}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:4px;max-width:520px;}
+  .controls{display:flex;gap:10px;align-items:center;}
+  button{
+    background:var(--panel-2);
+    border:1px solid var(--stroke);
+    color:var(--text);
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:13px;
+    padding:9px 16px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  button:hover{border-color:var(--amber);}
+  button:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
+  button.primary{background:var(--amber);color:#1A1305;font-weight:600;border-color:var(--amber);}
+  button.primary:hover{background:#f0ad4d;}
+  button:disabled{opacity:0.5;cursor:default;}
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+    gap:16px;
+    margin-bottom:36px;
+  }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--stroke);
+    border-radius:10px;
+    padding:18px 18px 16px;
+    position:relative;
+    min-height:260px;
+  }
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+  .asset-name{font-size:15px;font-weight:600;}
+  .asset-symbol{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:0.06em;}
+  .price{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:500;margin-top:2px;}
+  .change{font-family:'IBM Plex Mono',monospace;font-size:12px;margin-top:2px;}
+  .change.up{color:var(--green);}
+  .change.down{color:var(--red);}
+
+  .gauge-wrap{display:flex;align-items:center;gap:14px;margin:12px 0;}
+  .gauge{width:88px;height:52px;position:relative;flex:none;}
+  .gauge svg{width:100%;height:100%;overflow:visible;}
+  .needle{
+    transform-origin:44px 44px;
+    transition:transform .6s cubic-bezier(.4,1.4,.4,1);
+  }
+  .gauge-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;}
+  .gauge-value{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;margin-top:2px;}
+
+  .badge{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    padding:4px 10px;
+    border-radius:20px;
+    border:1px solid transparent;
+  }
+  .badge.comprar{background:rgba(79,174,122,0.14);color:var(--green);border-color:rgba(79,174,122,0.4);}
+  .badge.vender{background:rgba(217,99,78,0.14);color:var(--red);border-color:rgba(217,99,78,0.4);}
+  .badge.neutro{background:rgba(232,163,61,0.14);color:var(--amber);border-color:rgba(232,163,61,0.4);}
+  .badge.aguardar{background:rgba(92,107,119,0.18);color:#B7C0C8;border-color:var(--stroke);}
+
+  .justificativa{font-size:12.5px;color:#C7CDD2;line-height:1.5;margin:10px 0 8px;}
+  .meta-row{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);border-top:1px solid var(--stroke);padding-top:10px;margin-top:8px;}
+  .meta-row span b{color:var(--text);font-weight:500;}
+  .updated-at{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted);margin-top:10px;}
+
+  .loading, .error-state{color:var(--muted);font-size:13px;padding:30px 0;text-align:center;}
+  .error-state{color:var(--red);}
+
+  .log-section h2{font-size:15px;font-weight:600;margin:0 0 4px;}
+  .log-section .subtitle{margin-bottom:14px;}
+  table{width:100%;border-collapse:collapse;font-size:12px;font-family:'IBM Plex Mono',monospace;}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--stroke);white-space:nowrap;}
+  th{color:var(--muted);font-weight:500;text-transform:uppercase;font-size:10.5px;letter-spacing:0.06em;}
+  td.sinal-comprar{color:var(--green);}
+  td.sinal-vender{color:var(--red);}
+  td.sinal-neutro{color:var(--amber);}
+  td.sinal-aguardar{color:#B7C0C8;}
+  .table-wrap{overflow-x:auto;border:1px solid var(--stroke);border-radius:10px;background:var(--panel);}
+  .empty-log{padding:24px;text-align:center;color:var(--muted);font-size:13px;}
+  .log-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+
+  .disclaimer{
+    margin-top:30px;
+    border:1px solid var(--stroke);
+    border-left:3px solid var(--amber);
+    background:var(--panel);
+    padding:14px 16px;
+    font-size:12px;
+    color:var(--muted);
+    border-radius:0 8px 8px 0;
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Modo educacional · sem execução real</p>
+      <h1>Painel de Sinais — Cripto</h1>
+      <p class="subtitle">Dados vindos direto do banco (Supabase), alimentado automaticamente pelo fluxo no n8n a cada 30 minutos.</p>
+    </div>
+    <div class="controls">
+      <button id="refreshBtn" class="primary">Atualizar tela</button>
+    </div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="log-section">
+    <div class="log-toolbar">
+      <div>
+        <h2>Histórico de análises</h2>
+        <p class="subtitle">Últimas leituras registradas pelo fluxo automático.</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="logTable">
+        <thead>
+          <tr>
+            <th>Data/hora</th><th>Ativo</th><th>Preço</th><th>Sinal</th><th>Confiança</th><th>Stop</th><th>Alvo</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+      <div id="emptyLog" class="empty-log">Carregando histórico…</div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    Esta ferramenta é educacional. Os sinais são gerados por um modelo de linguagem interpretando indicadores técnicos — não são garantia de resultado, e cripto é um mercado de alto risco. Nenhuma ordem real é executada por este painel. Nada aqui é recomendação de investimento.
+  </div>
+</div>
+
+<script>
+// ==== CONFIGURAÇÃO DO SUPABASE ====
+const SUPABASE_URL = 'https://ezizglzsrfmddrkqjevf.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Zkj-bpHtg0l0B-XqOEgeAw_LyDxG7Tx';
+const TABLE = 'analises_cripto';
+
+const ASSET_NAMES = {
+  BTC: 'Bitcoin',
+  ETH: 'Ethereum',
+  SOL: 'Solana'
+};
+
+function confidenceGaugeSVG(id, value){
+  const angle = -90 + (value/100)*180;
+  return `
+  <svg viewBox="0 0 88 52">
+    <path d="M4,48 A40,40 0 0,1 84,48" fill="none" stroke="#2E3944" stroke-width="6" stroke-linecap="round"/>
+    <path d="M4,48 A40,40 0 0,1 84,48" fill="none" stroke="#E8A33D" stroke-width="6" stroke-linecap="round"
+      stroke-dasharray="${(value/100)*125.6} 200"/>
+    <line class="needle" id="needle-${id}" x1="44" y1="48" x2="44" y2="14" stroke="#EDEDE6" stroke-width="2.5" stroke-linecap="round"
+      transform="rotate(${angle} 44 48)"/>
+    <circle cx="44" cy="48" r="3.5" fill="#EDEDE6"/>
+  </svg>`;
+}
+
+function formatMoney(v){
+  if(v===null || v===undefined) return '—';
+  return '$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
+}
+
+function formatDate(iso){
+  const dt = new Date(iso);
+  return dt.toLocaleString('pt-BR');
+}
+
+// Escolhe qual horário mostrar: o horário real da coleta do preço (hora_coleta),
+// e só usa o horário de gravação (created_at) como reserva para linhas antigas
+// que ainda não tinham a hora_coleta preenchida.
+function displayTimestamp(row){
+  return row.hora_coleta || row.created_at;
+}
+
+async function fetchFromSupabase(query){
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?${query}`, {
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+    }
+  });
+  if(!res.ok){
+    throw new Error(`Erro ${res.status} ao buscar dados do Supabase`);
+  }
+  return res.json();
+}
+
+function cardTemplate(symbol){
+  return `
+  <div class="card" id="card-${symbol}">
+    <div class="card-top">
+      <div>
+        <div class="asset-name">${ASSET_NAMES[symbol] || symbol}</div>
+        <div class="asset-symbol">${symbol}</div>
+      </div>
+    </div>
+    <div class="loading">Carregando…</div>
+  </div>`;
+}
+
+function renderCard(row){
+  const el = document.getElementById(`card-${row.ativo}`);
+  if(!el) return;
+  const changeClass = row.variacao >= 0 ? 'up' : 'down';
+  const changeSign = row.variacao >= 0 ? '+' : '';
+  const sinal = (row.sinal_ia || 'aguardar').toLowerCase();
+  const confVal = row.confianca !== null ? Number(row.confianca) : 0;
+
+  el.innerHTML = `
+    <div class="card-top">
+      <div>
+        <div class="asset-name">${ASSET_NAMES[row.ativo] || row.ativo}</div>
+        <div class="asset-symbol">${row.ativo}</div>
+      </div>
+      <span class="badge ${sinal}">${sinal}</span>
+    </div>
+    <div class="price">${formatMoney(row.preco)}</div>
+    <div class="change ${changeClass}">${changeSign}${Number(row.variacao).toFixed(2)}% (24h)</div>
+
+    <div class="gauge-wrap">
+      <div class="gauge">${confidenceGaugeSVG(row.ativo, confVal)}</div>
+      <div>
+        <div class="gauge-label">Confiança da leitura</div>
+        <div class="gauge-value">${row.confianca !== null ? row.confianca+'%' : '—'}</div>
+      </div>
+    </div>
+
+    <div class="justificativa">${row.justificativa || 'Sem justificativa registrada.'}</div>
+
+    <div class="meta-row">
+      <span>Stop <b>${formatMoney(row.stop)}</b></span>
+      <span>Alvo <b>${formatMoney(row.alvo)}</b></span>
+      <span>RSI <b>${row.rsi !== null ? Number(row.rsi).toFixed(0) : '—'}</b></span>
+    </div>
+    <div class="updated-at">Preço coletado em ${formatDate(displayTimestamp(row))}</div>
+  `;
+}
+
+function renderError(symbol, msg){
+  const el = document.getElementById(`card-${symbol}`);
+  if(el) el.innerHTML = `<div class="error-state">${msg}</div>`;
+}
+
+function renderLog(rows){
+  const body = document.getElementById('logBody');
+  const empty = document.getElementById('emptyLog');
+  if(!rows || rows.length===0){
+    body.innerHTML='';
+    empty.style.display='block';
+    return;
+  }
+  empty.style.display='none';
+  body.innerHTML = rows.map(r=>{
+    const sinal = (r.sinal_ia || 'aguardar').toLowerCase();
+    return `<tr>
+      <td>${formatDate(displayTimestamp(r))}</td>
+      <td>${r.ativo}</td>
+      <td>${formatMoney(r.preco)}</td>
+      <td class="sinal-${sinal}">${sinal}</td>
+      <td>${r.confianca !== null ? r.confianca+'%' : '—'}</td>
+      <td>${formatMoney(r.stop)}</td>
+      <td>${formatMoney(r.alvo)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadDashboard(){
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+
+  // Busca as últimas 100 linhas, mais recentes primeiro
+  let rows = [];
+  try{
+    rows = await fetchFromSupabase(`select=*&order=created_at.desc&limit=100`);
+  }catch(e){
+    console.error(e);
+    ['BTC','ETH','SOL'].forEach(s => renderError(s, 'Não foi possível conectar ao Supabase. Verifique a URL/chave ou a política de leitura (RLS).'));
+    btn.disabled = false;
+    return;
+  }
+
+  // Pega a linha mais recente de cada ativo para os cards
+  const latestByAsset = {};
+  for(const row of rows){
+    if(!latestByAsset[row.ativo]){
+      latestByAsset[row.ativo] = row;
+    }
+  }
+  Object.values(latestByAsset).forEach(renderCard);
+
+  // Histórico completo (até 100 linhas) para a tabela
+  renderLog(rows);
+
+  btn.disabled = false;
+}
+
+function init(){
+  const grid = document.getElementById('grid');
+  grid.innerHTML = ['BTC','ETH','SOL'].map(cardTemplate).join('');
+  document.getElementById('refreshBtn').addEventListener('click', loadDashboard);
+  loadDashboard();
+}
+
+init();
+</script>
+</body>
+</html>
